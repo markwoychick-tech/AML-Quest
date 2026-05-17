@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>AML Quest: Wolfsberg Adventure</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:white}
+#game{display:flex;flex-direction:column;align-items:center;padding:10px}
+h1{color:#facc15;text-shadow:2px 2px #000}
+#map{display:grid;grid-template-columns:repeat(10,50px);grid-template-rows:repeat(10,50px);gap:2px;background:#1e293b;padding:8px;border:4px solid #facc15}
+.tile{width:50px;height:50px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#334155}
+.player{background:#2563eb!important}
+.training{background:#059669!important}
+.risk{background:#b91c1c!important}
+.goal{background:#7c3aed!important}
+#panel{margin-top:12px;width:min(700px,95vw);background:#1e293b;border:3px solid #facc15;border-radius:12px;padding:15px}
+button{background:#facc15;border:none;border-radius:8px;padding:10px 16px;margin:6px;font-weight:bold;cursor:pointer}
+.choice{display:block;width:100%;margin:8px 0}
+.stat{display:inline-block;margin-right:20px}
+#battle{display:none}
+.creature{font-size:60px}
+.small{font-size:.95rem;color:#cbd5e1}
+</style>
+</head>
+<body>
+
+<div id='game'>
+<h1>⚡ AML Quest: Wolfsberg Adventure ⚡</h1>
+
+<div>
+<span class='stat'>Level: <span id='level'>1</span></span>
+<span class='stat'>Knowledge XP: <span id='xp'>0</span></span>
+<span class='stat'>Cases Solved: <span id='solved'>0</span></span>
+</div>
+
+<p class='small'>
+Move with arrow keys or WASD. Visit training zones and defeat Financial Crime Creatures by answering Wolfsberg/KYC/AML/CTF questions.
+</p>
+
+<div id='map'></div>
+
+<div id='panel'>
+<div id='message'>
+Welcome to AML Quest. Learn the Wolfsberg framework and protect the financial system from suspicious activity.
+</div>
+
+<div id='battle'>
+<h2 id='battleTitle'></h2>
+<div class='creature' id='monster'></div>
+<p id='question'></p>
+<div id='choices'></div>
+</div>
+</div>
+</div>
+
+<script>
+const size = 10;
+
+const player = {x:0,y:0,xp:0,level:1,solved:0};
+
+const trainingZones = [
+{x:2,y:2},
+{x:7,y:1},
+{x:4,y:6},
+{x:8,y:8}
+];
+
+const riskZones = [
+{x:6,y:3},
+{x:1,y:7},
+{x:8,y:5}
+];
+
+const goal = {x:9,y:9};
+
+const monsters = [
+{
+name:"Shell Company Serpent",
+emoji:"🐍",
+question:"Which concept is central to KYC under Wolfsberg guidance?",
+choices:[
+"Understanding customer identity and risk",
+"Maximizing transaction speed",
+"Avoiding all international transfers",
+"Reducing audit costs"
+],
+correct:0
+},
+{
+name:"Structuring Slime",
+emoji:"🟢",
+question:"What is structuring?",
+choices:[
+"Splitting transactions to avoid reporting thresholds",
+"Creating an organizational chart",
+"Opening a business account",
+"Conducting sanctions screening"
+],
+correct:0
+},
+{
+name:"Sanctions Specter",
+emoji:"👻",
+question:"Why are sanctions screenings important?",
+choices:[
+"To improve website performance",
+"To identify prohibited parties or jurisdictions",
+"To reduce employee turnover",
+"To increase transaction volume"
+],
+correct:1
+},
+{
+name:"Risk Rating Raven",
+emoji:"🦅",
+question:"Enhanced Due Diligence is most appropriate for:",
+choices:[
+"Low-risk payroll accounts",
+"Higher-risk customers and relationships",
+"Inactive accounts only",
+"Only internal employees"
+],
+correct:1
+},
+{
+name:"Crypto Chimera",
+emoji:"🐉",
+question:"What is a red flag for money laundering?",
+choices:[
+"Transparent ownership",
+"Routine local payroll",
+"Complex unexplained transfers",
+"Documented business activity"
+],
+correct:2
+}
+];
+
+let currentBattle = null;
+
+function drawMap(){
+const map = document.getElementById("map");
+map.innerHTML = "";
+
+for(let y=0;y<size;y++){
+for(let x=0;x<size;x++){
+const tile = document.createElement("div");
+tile.className = "tile";
+
+if(player.x===x && player.y===y){
+tile.classList.add("player");
+tile.textContent = "🧑";
+}
+else if(goal.x===x && goal.y===y){
+tile.classList.add("goal");
+tile.textContent = "🏆";
+}
+else if(trainingZones.some(z=>z.x===x && z.y===y)){
+tile.classList.add("training");
+tile.textContent = "📘";
+}
+else if(riskZones.some(z=>z.x===x && z.y===y)){
+tile.classList.add("risk");
+tile.textContent = "⚠️";
+}
+
+map.appendChild(tile);
+}
+}
+}
+
+function updateStats(){
+document.getElementById("xp").textContent = player.xp;
+document.getElementById("level").textContent = player.level;
+document.getElementById("solved").textContent = player.solved;
+}
+
+function setMessage(msg){
+document.getElementById("message").innerHTML = msg;
+}
+
+function startBattle(type){
+const battle = monsters[Math.floor(Math.random()*monsters.length)];
+currentBattle = battle;
+
+document.getElementById("battle").style.display = "block";
+document.getElementById("battleTitle").textContent = battle.name;
+document.getElementById("monster").textContent = battle.emoji;
+document.getElementById("question").textContent = battle.question;
+
+const choicesDiv = document.getElementById("choices");
+choicesDiv.innerHTML = "";
+
+battle.choices.forEach((choice,index)=>{
+const btn = document.createElement("button");
+btn.className = "choice";
+btn.textContent = choice;
+btn.onclick = ()=>answerQuestion(index,type);
+choicesDiv.appendChild(btn);
+});
+}
+
+function answerQuestion(index,type){
+if(index===currentBattle.correct){
+let gain = type==="risk" ? 20 : 10;
+player.xp += gain;
+player.solved += 1;
+
+if(player.xp >= player.level*40){
+player.level +=1;
+setMessage("🎉 Level Up! Your AML investigation skills improved.");
+} else {
+setMessage("✅ Correct. You neutralized the threat and gained knowledge XP.");
+}
+} else {
+setMessage("❌ Incorrect. Review the Wolfsberg principles and try again.");
+}
+
+document.getElementById("battle").style.display = "none";
+
+if(player.x===goal.x && player.y===goal.y){
+setMessage("🏆 You completed AML Quest and secured the financial system.");
+}
+
+updateStats();
+}
+
+function checkTile(){
+if(trainingZones.some(z=>z.x===player.x && z.y===player.y)){
+setMessage("📘 Training Zone: Learn AML concepts and gain experience.");
+startBattle("training");
+}
+
+if(riskZones.some(z=>z.x===player.x && z.y===player.y)){
+setMessage("⚠️ High-Risk Activity Detected.");
+startBattle("risk");
+}
+
+if(player.x===goal.x && player.y===goal.y){
+setMessage("🏆 Final Compliance Review Reached.");
+startBattle("risk");
+}
+}
+
+document.addEventListener("keydown",(e)=>{
+if(document.getElementById("battle").style.display==="block"){
+return;
+}
+
+let moved = false;
+
+if(e.key==="ArrowUp" || e.key==="w"){
+if(player.y>0){player.y--; moved=true;}
+}
+
+if(e.key==="ArrowDown" || e.key==="s"){
+if(player.y<size-1){player.y++; moved=true;}
+}
+
+if(e.key==="ArrowLeft" || e.key==="a"){
+if(player.x>0){player.x--; moved=true;}
+}
+
+if(e.key==="ArrowRight" || e.key==="d"){
+if(player.x<size-1){player.x++; moved=true;}
+}
+
+if(moved){
+drawMap();
+checkTile();
+}
+});
+
+drawMap();
+updateStats();
+</script>
+
+</body>
+</html>
